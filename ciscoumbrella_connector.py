@@ -40,16 +40,24 @@ class CiscoumbrellaConnector(BaseConnector):
         if parameter is not None:
             try:
                 if not float(parameter).is_integer():
-                    return action_result.set_status(phantom.APP_ERROR, CISCOUMB_VALID_INT_MSG.format(param=key)), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR, CISCOUMB_VALID_INT_MSG.format(param=key)
+                    ), None
 
                 parameter = int(parameter)
             except Exception:
-                return action_result.set_status(phantom.APP_ERROR, CISCOUMB_VALID_INT_MSG.format(param=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, CISCOUMB_VALID_INT_MSG.format(param=key)
+                ), None
 
             if parameter < 0:
-                return action_result.set_status(phantom.APP_ERROR, CISCOUMB_NON_NEG_INT_MSG.format(param=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, CISCOUMB_NON_NEG_INT_MSG.format(param=key)
+                ), None
             if not allow_zero and parameter == 0:
-                return action_result.set_status(phantom.APP_ERROR, CISCOUMB_NON_NEG_NON_ZERO_INT_MSG.format(param=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, CISCOUMB_NON_NEG_NON_ZERO_INT_MSG.format(param=key)
+                ), None
 
         return phantom.APP_SUCCESS, parameter
 
@@ -68,7 +76,9 @@ class CiscoumbrellaConnector(BaseConnector):
 
         self._number_of_retries = config.get("retry_count", CISCOUMB_DEFAULT_NUMBER_OF_RETRIES)
         ret_val, self._number_of_retries = self._validate_integer(
-            self, self._number_of_retries, "'Maximum attempts to retry the API call' asset configuration"
+            self,
+            self._number_of_retries,
+            "'Maximum attempts to retry the API call' asset configuration",
         )
         if phantom.is_fail(ret_val):
             return self.get_status()
@@ -113,13 +123,19 @@ class CiscoumbrellaConnector(BaseConnector):
 
             page_data = response.get("data", [])
             if not isinstance(page_data, list):
-                return action_result.set_status(phantom.APP_ERROR, "Domain response data is not a list"), []
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Domain response data is not a list"
+                ), []
             if len(page_data) > params["limit"]:
-                return action_result.set_status(phantom.APP_ERROR, "Domain response exceeded the requested page limit"), []
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Domain response exceeded the requested page limit"
+                ), []
 
             accumulated_bytes += self._last_response_bytes
             if accumulated_bytes > CISCOUMB_DEFAULT_MAX_ACCUMULATED_BYTES:
-                return action_result.set_status(phantom.APP_ERROR, "Domain responses exceeded the accumulated byte limit"), []
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Domain responses exceeded the accumulated byte limit"
+                ), []
 
             remaining = effective_limit - len(data)
             data.extend(page_data[:remaining])
@@ -143,7 +159,9 @@ class CiscoumbrellaConnector(BaseConnector):
 
         return phantom.APP_SUCCESS, data
 
-    def _make_rest_call(self, endpoint, action_result, request_params=None, method="get", data=None):
+    def _make_rest_call(
+        self, endpoint, action_result, request_params=None, method="get", data=None
+    ):
         if request_params is None:
             request_params = {}
 
@@ -159,7 +177,9 @@ class CiscoumbrellaConnector(BaseConnector):
 
         # handle the error in case the caller specified a non-existent method
         if not request_func:
-            return action_result.set_status(phantom.APP_ERROR, f"Unsupported method {method}"), resp_json
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Unsupported method {method}"
+            ), resp_json
 
         if data:
             data = json.dumps(data)
@@ -180,7 +200,9 @@ class CiscoumbrellaConnector(BaseConnector):
                 # Request exceptions can embed the full URL, including the
                 # customerKey query parameter. Never persist the raw exception.
                 self.error_print(CISCOUMB_ERR_SERVER_CONNECTION)
-                return action_result.set_status(phantom.APP_ERROR, CISCOUMB_ERR_SERVER_CONNECTION), resp_json
+                return action_result.set_status(
+                    phantom.APP_ERROR, CISCOUMB_ERR_SERVER_CONNECTION
+                ), resp_json
 
             # Retry wait mechanism for the rate limit exceeded error
             if r.status_code != 429:
@@ -200,18 +222,25 @@ class CiscoumbrellaConnector(BaseConnector):
                 self._last_response_bytes += len(chunk)
                 if self._last_response_bytes > CISCOUMB_DEFAULT_MAX_RESPONSE_BYTES:
                     r.close()
-                    return action_result.set_status(phantom.APP_ERROR, "Response exceeded the byte limit"), resp_json
+                    return action_result.set_status(
+                        phantom.APP_ERROR, "Response exceeded the byte limit"
+                    ), resp_json
                 response_chunks.append(chunk)
             resp_json = json.loads(b"".join(response_chunks))
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Response is not a valid json"), resp_json
+            return action_result.set_status(
+                phantom.APP_ERROR, "Response is not a valid json"
+            ), resp_json
 
         if r.status_code == 202:  # success, return from here, requests treats 202 as !ok
             return phantom.APP_SUCCESS, resp_json
 
         if r.status_code != requests.codes.ok:  # pylint: disable=E1101
             return action_result.set_status(
-                phantom.APP_ERROR, CISCOUMB_ERR_FROM_SERVER, status=r.status_code, message=self._get_error_message(resp_json, r)
+                phantom.APP_ERROR,
+                CISCOUMB_ERR_FROM_SERVER,
+                status=r.status_code,
+                message=self._get_error_message(resp_json, r),
             ), resp_json
 
         return phantom.APP_SUCCESS, resp_json
@@ -281,7 +310,9 @@ class CiscoumbrellaConnector(BaseConnector):
 
         request_params = {"where[name]": domain}
 
-        ret_val, response = self._make_rest_call(endpoint, action_result, request_params, method="delete")
+        ret_val, response = self._make_rest_call(
+            endpoint, action_result, request_params, method="delete"
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -302,7 +333,9 @@ class CiscoumbrellaConnector(BaseConnector):
         ret_val, container_info, _ = self.get_container_info()
 
         if phantom.is_fail(ret_val):
-            return action_result.set_status(phantom.APP_ERROR, "Unable to get container information")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Unable to get container information"
+            )
 
         endpoint = "/events"
 
@@ -313,7 +346,9 @@ class CiscoumbrellaConnector(BaseConnector):
         event = {
             "deviceId": self.get_product_installation_id(),
             "deviceVersion": self.get_product_version(),
-            "eventTime": datetime.strptime(container_info["create_time"], "%Y-%m-%dT%H:%M:%S.%fZ").strftime("%Y-%m-%dT%H:%M:%S.0Z"),
+            "eventTime": datetime.strptime(
+                container_info["create_time"], "%Y-%m-%dT%H:%M:%S.%fZ"
+            ).strftime("%Y-%m-%dT%H:%M:%S.0Z"),
             "alertTime": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S.0Z"),
             "dstDomain": domain,
             "dstUrl": f"http://{domain}/",
@@ -326,7 +361,9 @@ class CiscoumbrellaConnector(BaseConnector):
 
         events.append(event)
 
-        ret_val, response = self._make_rest_call(endpoint, action_result, method="post", data=events)
+        ret_val, response = self._make_rest_call(
+            endpoint, action_result, method="post", data=events
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -336,18 +373,26 @@ class CiscoumbrellaConnector(BaseConnector):
         endpoint = "/domains"
         request_params = {"where[name]": domain, "page": 1, "limit": 1}
         for attempt in range(CISCOUMB_BLOCK_CONFIRM_ATTEMPTS):
-            ret_val, block_list = self._make_rest_call(endpoint, action_result, request_params=request_params)
+            ret_val, block_list = self._make_rest_call(
+                endpoint, action_result, request_params=request_params
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
 
             blocked_domains = block_list.get("data", [])
             if not isinstance(blocked_domains, list):
-                return action_result.set_status(phantom.APP_ERROR, "Domain response data is not a list")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Domain response data is not a list"
+                )
             if any(
-                isinstance(item, dict) and isinstance(item.get("name"), str) and item["name"].casefold() == domain.casefold()
+                isinstance(item, dict)
+                and isinstance(item.get("name"), str)
+                and item["name"].casefold() == domain.casefold()
                 for item in blocked_domains
             ):
-                return action_result.set_status(phantom.APP_SUCCESS, CISCOUMB_LIST_UPDATED_WITH_GUID.format(id=response["id"]))
+                return action_result.set_status(
+                    phantom.APP_SUCCESS, CISCOUMB_LIST_UPDATED_WITH_GUID.format(id=response["id"])
+                )
 
             if attempt + 1 < CISCOUMB_BLOCK_CONFIRM_ATTEMPTS:
                 time.sleep(CISCOUMB_BLOCK_CONFIRM_WAIT_SECONDS)
@@ -391,7 +436,9 @@ if __name__ == "__main__":
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-u", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
 
     args = argparser.parse_args()
     session_id = None
@@ -423,7 +470,13 @@ if __name__ == "__main__":
             headers["Referer"] = BaseConnector._get_phantom_base_url() + "login"
 
             print("Logging into Platform to get the session id")
-            r2 = requests.post(login_url, verify=verify, data=data, headers=headers, timeout=CISCOUMB_DEFAULT_TIMEOUT)
+            r2 = requests.post(
+                login_url,
+                verify=verify,
+                data=data,
+                headers=headers,
+                timeout=CISCOUMB_DEFAULT_TIMEOUT,
+            )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
             print("Unable to get session id from the platform. Error: " + str(e))

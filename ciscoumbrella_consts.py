@@ -44,5 +44,9 @@ CISCOUMB_DEFAULT_RETRY_WAIT_TIME = 60  # in seconds
 
 # Constants relating to 'validate_integer'
 CISCOUMB_VALID_INT_MSG = "Please provide a valid integer value in the {param} parameter"
-CISCOUMB_NON_NEG_NON_ZERO_INT_MSG = "Please provide a valid non-zero positive integer value in the {param} parameter"
-CISCOUMB_NON_NEG_INT_MSG = "Please provide a valid non-negative integer value in the {param} parameter"
+CISCOUMB_NON_NEG_NON_ZERO_INT_MSG = (
+    "Please provide a valid non-zero positive integer value in the {param} parameter"
+)
+CISCOUMB_NON_NEG_INT_MSG = (
+    "Please provide a valid non-negative integer value in the {param} parameter"
+)
