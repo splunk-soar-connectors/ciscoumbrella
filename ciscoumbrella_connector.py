@@ -23,7 +23,7 @@ import simplejson as json
 from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
-from ciscoumbrella_consts import *
+import ciscoumbrella_consts as consts
 
 
 class CiscoumbrellaConnector(BaseConnector):
@@ -41,40 +41,42 @@ class CiscoumbrellaConnector(BaseConnector):
             try:
                 if not float(parameter).is_integer():
                     return action_result.set_status(
-                        phantom.APP_ERROR, CISCOUMB_VALID_INT_MSG.format(param=key)
+                        phantom.APP_ERROR, consts.CISCOUMB_VALID_INT_MSG.format(param=key)
                     ), None
 
                 parameter = int(parameter)
             except Exception:
                 return action_result.set_status(
-                    phantom.APP_ERROR, CISCOUMB_VALID_INT_MSG.format(param=key)
+                    phantom.APP_ERROR, consts.CISCOUMB_VALID_INT_MSG.format(param=key)
                 ), None
 
             if parameter < 0:
                 return action_result.set_status(
-                    phantom.APP_ERROR, CISCOUMB_NON_NEG_INT_MSG.format(param=key)
+                    phantom.APP_ERROR, consts.CISCOUMB_NON_NEG_INT_MSG.format(param=key)
                 ), None
             if not allow_zero and parameter == 0:
                 return action_result.set_status(
-                    phantom.APP_ERROR, CISCOUMB_NON_NEG_NON_ZERO_INT_MSG.format(param=key)
+                    phantom.APP_ERROR, consts.CISCOUMB_NON_NEG_NON_ZERO_INT_MSG.format(param=key)
                 ), None
 
         return phantom.APP_SUCCESS, parameter
 
     def initialize(self):
         # Base URL
-        self._base_url = CISCOUMB_REST_API_URL
+        self._base_url = consts.CISCOUMB_REST_API_URL
         if self._base_url.endswith("/"):
             self._base_url = self._base_url[:-1]
 
         self._host = self._base_url[self._base_url.find("//") + 2 :]
 
-        self._base_url = f"{self._base_url}/{CISCOUMB_REST_API_VER}"
+        self._base_url = f"{self._base_url}/{consts.CISCOUMB_REST_API_VER}"
 
         config = self.get_config()
-        self._key = config[CISCOUMB_JSON_CUSTKEY]
+        self._key = config[consts.CISCOUMB_JSON_CUSTKEY]
 
-        self._number_of_retries = config.get("retry_count", CISCOUMB_DEFAULT_NUMBER_OF_RETRIES)
+        self._number_of_retries = config.get(
+            "retry_count", consts.CISCOUMB_DEFAULT_NUMBER_OF_RETRIES
+        )
         ret_val, self._number_of_retries = self._validate_integer(
             self,
             self._number_of_retries,
@@ -83,7 +85,9 @@ class CiscoumbrellaConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return self.get_status()
 
-        self._retry_wait_time = config.get("retry_wait_time", CISCOUMB_DEFAULT_RETRY_WAIT_TIME)
+        self._retry_wait_time = config.get(
+            "retry_wait_time", consts.CISCOUMB_DEFAULT_RETRY_WAIT_TIME
+        )
         ret_val, self._retry_wait_time = self._validate_integer(
             self, self._retry_wait_time, "'Delay in seconds between retries' asset configuration"
         )
@@ -110,12 +114,14 @@ class CiscoumbrellaConnector(BaseConnector):
             params = dict()
 
         data = list()
-        effective_limit = min(limit or CISCOUMB_DEFAULT_MAX_DOMAINS, CISCOUMB_DEFAULT_MAX_DOMAINS)
+        effective_limit = min(
+            limit or consts.CISCOUMB_DEFAULT_MAX_DOMAINS, consts.CISCOUMB_DEFAULT_MAX_DOMAINS
+        )
         page = 1
         accumulated_bytes = 0
         while True:
             params["page"] = page
-            params["limit"] = min(CISCOUMB_DEFAULT_DOMAIN_LIMIT, effective_limit - len(data))
+            params["limit"] = min(consts.CISCOUMB_DEFAULT_DOMAIN_LIMIT, effective_limit - len(data))
 
             status, response = self._make_rest_call(endpoint, action_result, request_params=params)
             if phantom.is_fail(status):
@@ -132,7 +138,7 @@ class CiscoumbrellaConnector(BaseConnector):
                 ), []
 
             accumulated_bytes += self._last_response_bytes
-            if accumulated_bytes > CISCOUMB_DEFAULT_MAX_ACCUMULATED_BYTES:
+            if accumulated_bytes > consts.CISCOUMB_DEFAULT_MAX_ACCUMULATED_BYTES:
                 return action_result.set_status(
                     phantom.APP_ERROR, "Domain responses exceeded the accumulated byte limit"
                 ), []
@@ -146,11 +152,11 @@ class CiscoumbrellaConnector(BaseConnector):
             if not response.get("meta", {}).get("next"):
                 break
 
-            if page >= CISCOUMB_DEFAULT_MAX_PAGES:
+            if page >= consts.CISCOUMB_DEFAULT_MAX_PAGES:
                 return (
                     action_result.set_status(
                         phantom.APP_ERROR,
-                        f"Pagination exceeded the maximum of {CISCOUMB_DEFAULT_MAX_PAGES} pages",
+                        f"Pagination exceeded the maximum of {consts.CISCOUMB_DEFAULT_MAX_PAGES} pages",
                     ),
                     [],
                 )
@@ -193,15 +199,15 @@ class CiscoumbrellaConnector(BaseConnector):
                     params=request_params,
                     verify=True,
                     data=data,
-                    timeout=CISCOUMB_DEFAULT_TIMEOUT,
+                    timeout=consts.CISCOUMB_DEFAULT_TIMEOUT,
                     stream=True,
                 )
             except Exception:
                 # Request exceptions can embed the full URL, including the
                 # customerKey query parameter. Never persist the raw exception.
-                self.error_print(CISCOUMB_ERR_SERVER_CONNECTION)
+                self.error_print(consts.CISCOUMB_ERR_SERVER_CONNECTION)
                 return action_result.set_status(
-                    phantom.APP_ERROR, CISCOUMB_ERR_SERVER_CONNECTION
+                    phantom.APP_ERROR, consts.CISCOUMB_ERR_SERVER_CONNECTION
                 ), resp_json
 
             # Retry wait mechanism for the rate limit exceeded error
@@ -220,7 +226,7 @@ class CiscoumbrellaConnector(BaseConnector):
             response_chunks = []
             for chunk in r.iter_content(chunk_size=64 * 1024):
                 self._last_response_bytes += len(chunk)
-                if self._last_response_bytes > CISCOUMB_DEFAULT_MAX_RESPONSE_BYTES:
+                if self._last_response_bytes > consts.CISCOUMB_DEFAULT_MAX_RESPONSE_BYTES:
                     r.close()
                     return action_result.set_status(
                         phantom.APP_ERROR, "Response exceeded the byte limit"
@@ -238,7 +244,7 @@ class CiscoumbrellaConnector(BaseConnector):
         if r.status_code != requests.codes.ok:  # pylint: disable=E1101
             return action_result.set_status(
                 phantom.APP_ERROR,
-                CISCOUMB_ERR_FROM_SERVER,
+                consts.CISCOUMB_ERR_FROM_SERVER,
                 status=r.status_code,
                 message=self._get_error_message(resp_json, r),
             ), resp_json
@@ -247,7 +253,7 @@ class CiscoumbrellaConnector(BaseConnector):
 
     def _test_connectivity(self, param):
         # Progress
-        self.save_progress(CISCOUMB_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.CISCOUMB_USING_BASE_URL, base_url=self._base_url)
 
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
@@ -256,29 +262,29 @@ class CiscoumbrellaConnector(BaseConnector):
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        self.save_progress(CISCOUMB_MSG_GET_DOMAIN_LIST_TEST)
+        self.save_progress(consts.CISCOUMB_MSG_GET_DOMAIN_LIST_TEST)
 
         ret_val, _ = self._make_rest_call(endpoint, action_result, {"page": 1, "limit": 1})
 
         if phantom.is_fail(ret_val):
-            self.save_progress(CISCOUMB_ERR_CONNECTIVITY_TEST)
+            self.save_progress(consts.CISCOUMB_ERR_CONNECTIVITY_TEST)
             return action_result.get_status()
 
-        self.save_progress(CISCOUMB_SUCC_CONNECTIVITY_TEST)
+        self.save_progress(consts.CISCOUMB_SUCC_CONNECTIVITY_TEST)
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _list_blocked_domains(self, param):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         # Progress
-        self.save_progress(CISCOUMB_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.CISCOUMB_USING_BASE_URL, base_url=self._base_url)
 
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
 
         endpoint = "/domains"
 
-        domain_limit = param.get(CISCOUMB_JSON_DOMAIN_LIMIT)
+        domain_limit = param.get(consts.CISCOUMB_JSON_DOMAIN_LIMIT)
         ret_val, domain_limit = self._validate_integer(action_result, domain_limit, "'limit'")
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -288,7 +294,7 @@ class CiscoumbrellaConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        action_result.update_summary({CISCOUMB_JSON_TOTAL_DOMAINS: len(domain_list)})
+        action_result.update_summary({consts.CISCOUMB_JSON_TOTAL_DOMAINS: len(domain_list)})
 
         for domain in domain_list:
             action_result.add_data(domain)
@@ -299,14 +305,14 @@ class CiscoumbrellaConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         # Progress
-        self.save_progress(CISCOUMB_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.CISCOUMB_USING_BASE_URL, base_url=self._base_url)
 
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
 
         endpoint = "/domains"
 
-        domain = param[CISCOUMB_JSON_DOMAIN]
+        domain = param[consts.CISCOUMB_JSON_DOMAIN]
 
         request_params = {"where[name]": domain}
 
@@ -325,7 +331,7 @@ class CiscoumbrellaConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         # Progress
-        self.save_progress(CISCOUMB_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.CISCOUMB_USING_BASE_URL, base_url=self._base_url)
 
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
@@ -341,7 +347,7 @@ class CiscoumbrellaConnector(BaseConnector):
 
         events = []
 
-        domain = param[CISCOUMB_JSON_DOMAIN]
+        domain = param[consts.CISCOUMB_JSON_DOMAIN]
 
         event = {
             "deviceId": self.get_product_installation_id(),
@@ -354,7 +360,7 @@ class CiscoumbrellaConnector(BaseConnector):
             "dstUrl": f"http://{domain}/",
             "protocolVersion": "1.0a",
             "providerName": "Security Platform",
-            "disableDstSafeguards": param.get(CISCOUMB_JSON_DISABLE_SAFEGUARDS, False),
+            "disableDstSafeguards": param.get(consts.CISCOUMB_JSON_DISABLE_SAFEGUARDS, False),
             "eventType": container_info["label"],
             "eventSeverity": container_info["severity"],
         }
@@ -372,7 +378,7 @@ class CiscoumbrellaConnector(BaseConnector):
 
         endpoint = "/domains"
         request_params = {"where[name]": domain, "page": 1, "limit": 1}
-        for attempt in range(CISCOUMB_BLOCK_CONFIRM_ATTEMPTS):
+        for attempt in range(consts.CISCOUMB_BLOCK_CONFIRM_ATTEMPTS):
             ret_val, block_list = self._make_rest_call(
                 endpoint, action_result, request_params=request_params
             )
@@ -391,11 +397,12 @@ class CiscoumbrellaConnector(BaseConnector):
                 for item in blocked_domains
             ):
                 return action_result.set_status(
-                    phantom.APP_SUCCESS, CISCOUMB_LIST_UPDATED_WITH_GUID.format(id=response["id"])
+                    phantom.APP_SUCCESS,
+                    consts.CISCOUMB_LIST_UPDATED_WITH_GUID.format(id=response["id"]),
                 )
 
-            if attempt + 1 < CISCOUMB_BLOCK_CONFIRM_ATTEMPTS:
-                time.sleep(CISCOUMB_BLOCK_CONFIRM_WAIT_SECONDS)
+            if attempt + 1 < consts.CISCOUMB_BLOCK_CONFIRM_ATTEMPTS:
+                time.sleep(consts.CISCOUMB_BLOCK_CONFIRM_WAIT_SECONDS)
 
         return action_result.set_status(
             phantom.APP_ERROR,
@@ -457,7 +464,7 @@ if __name__ == "__main__":
         try:
             print("Accessing the Login page")
             login_url = BaseConnector._get_phantom_base_url() + "login"
-            r = requests.get(login_url, verify=verify, timeout=CISCOUMB_DEFAULT_TIMEOUT)
+            r = requests.get(login_url, verify=verify, timeout=consts.CISCOUMB_DEFAULT_TIMEOUT)
             csrftoken = r.cookies["csrftoken"]
 
             data = dict()
@@ -475,7 +482,7 @@ if __name__ == "__main__":
                 verify=verify,
                 data=data,
                 headers=headers,
-                timeout=CISCOUMB_DEFAULT_TIMEOUT,
+                timeout=consts.CISCOUMB_DEFAULT_TIMEOUT,
             )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
