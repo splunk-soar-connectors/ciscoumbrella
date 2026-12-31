@@ -9,11 +9,11 @@
     "product_vendor": "Cisco",
     "product_name": "Cisco Umbrella",
     "product_version_regex": ".*",
-    "min_phantom_version": "5.3.3",
+    "min_phantom_version": "7.0.0",
     "latest_tested_versions": [
         "Cloud, API s-platform.api.opendns, September 8 2022"
     ],
-    "python_version": "3.9, 3.13",
+    "python_version": "3.13",
     "fips_compliant": true,
     "publisher": "Splunk",
     "package_name": "phantom_ciscoumbrella",
@@ -326,15 +326,6 @@
             "versions": "EQ(*)"
         }
     ],
-    "pip39_dependencies": {
-        "wheel": [
-            {
-                "module": "simplejson",
-                "input_file": "wheels/py39/simplejson-3.17.2-cp39-cp39-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_28_x86_64.whl",
-                "input_file_aarch64": "wheels/py39/simplejson-3.17.2-cp39-cp39-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl"
-            }
-        ]
-    },
     "pip313_dependencies": {
         "wheel": [
             {

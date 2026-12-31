@@ -4,7 +4,7 @@ Publisher: Splunk <br>
 Connector Version: 2.1.1 <br>
 Product Vendor: Cisco <br>
 Product Name: Cisco Umbrella <br>
-Minimum Product Version: 5.3.3
+Minimum Product Version: 7.0.0
 
 This app allows management of a domain list on the Cisco Umbrella Security platform
 
